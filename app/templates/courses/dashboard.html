@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Study Planner{% endblock %}
+
+{% block content %}
+<div id="app-data" data-user-id="{{ session.get('user_id') }}"></div>
+<div class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-2 text-primary fw-bold">Welcome, {{ user.name }}!</h1>
+            <p class="text-muted mb-0">
+                <span class="badge {% if user.role == 'teacher' %}bg-primary{% else %}bg-success{% endif %}">
+                    {{ user.role.capitalize() }}
+                </span>
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if user.role == 'teacher' %}
+    <section class="mb-5">
+        <h2 class="h4 text-dark fw-bold mb-4">📚 My Courses</h2>
+        
+        {% if teacher_courses %}
+            <div class="row g-4">
+                {% for course in teacher_courses %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm border-0 hover-shadow">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary fw-bold">{{ course.name }}</h5>
+                                <p class="card-text text-muted small mb-3">
+                                    <strong>Code:</strong> {{ course.code }}
+                                </p>
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('courses.timeline', course_id=course._id|string) }}" class="btn btn-outline-primary btn-sm">View Timeline</a>
+                                    <button class="btn btn-outline-info btn-sm study-now-btn" data-bs-toggle="modal" data-bs-target="#studyModal" data-course-id="{{ course._id|string }}">Study Room</button>
+                                    <form method="POST" action="{{ url_for('courses.delete_course', course_id=course._id|string) }}" style="display: inline;" onsubmit="return confirmDelete('{{ course.name }}');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">🗑️ Delete Course</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info" role="alert">
+                You haven't created any courses yet. Click the button below to create your first course!
+            </div>
+        {% endif %}
+    </section>
+    
+    <section class="mb-5">
+        <h2 class="h4 text-dark fw-bold mb-4">➕ Create New Course</h2>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('courses.create_course') }}" class="row g-3">
+                    <div class="col-md-5">
+                        <input type="text" class="form-control form-control-lg" name="course_name" placeholder="Course Name (e.g., CS 101)" required>
+                    </div>
+                    <div class="col-md-5">
+                        <input type="text" class="form-control form-control-lg" name="course_code" placeholder="Course Code (e.g., CS101)" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">Create</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+{% else %}
+    <section class="mb-5">
+        <h2 class="h4 text-dark fw-bold mb-4">📖 My Courses</h2>
+        
+        {% if enrolled_courses %}
+            <div class="row g-4">
+                {% for course in enrolled_courses %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm border-0 hover-shadow">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary fw-bold">{{ course.name }}</h5>
+                                <p class="card-text text-muted small mb-3">
+                                    <strong>Code:</strong> {{ course.code }}
+                                </p>
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('courses.timeline', course_id=course._id|string) }}" class="btn btn-outline-primary btn-sm">View Timeline</a>
+                                    <button class="btn btn-outline-info btn-sm study-now-btn" data-bs-toggle="modal" data-bs-target="#studyModal" data-course-id="{{ course._id|string }}">Study Now</button>
+                                    <form method="POST" action="{{ url_for('courses.unenroll', course_id=course._id|string) }}" style="display: inline;">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirmUnenroll('{{ course.name }}');">👋 Unenroll</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info" role="alert">
+                You haven't enrolled in any courses yet. Explore available courses below!
+            </div>
+        {% endif %}
+    </section>
+    
+    <section class="mb-5">
+        <h2 class="h4 text-dark fw-bold mb-4">🔍 Available Courses</h2>
+        
+        {% if available_courses %}
+            <div class="row g-4">
+                {% for course in available_courses %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm border-0 hover-shadow">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary fw-bold">{{ course.name }}</h5>
+                                <p class="card-text text-muted small mb-3">
+                                    <strong>Code:</strong> {{ course.code }}
+                                </p>
+                                <form method="POST" action="{{ url_for('courses.enroll', course_id=course._id|string) }}">
+                                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">Enroll Now</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info" role="alert">
+                No additional courses available to enroll.
+            </div>
+        {% endif %}
+    </section>
+{% endif %}
+
+<div class="modal fade" id="studyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">📚 Study Now</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="topicInputSection">
+                    <div class="mb-3">
+                        <label for="studyTopic" class="form-label fw-semibold">What are you studying?</label>
+                        <input type="text" class="form-control form-control-lg" id="studyTopic" placeholder="e.g., Calculus, Physics, Algorithms" required autocomplete="off">
+                        <small class="text-muted d-block mt-2">Share your focus topic to connect with peers</small>
+                    </div>
+                </div>
+                
+                <div id="peerListSection" style="display: none;">
+                    <div class="alert alert-success py-2" role="alert">
+                        <small><strong>✓ Connected!</strong> You're now studying with peers.</small>
+                    </div>
+    
+                    <h6 class="fw-bold mb-2">👥 Active Peers</h6>
+                    <div id="peerList" class="list-group mb-3" style="max-height: 100px; overflow-y: auto;">
+                        <div class="list-group-item text-muted text-center">Loading peers...</div>
+                    </div>
+
+                    <h6 class="fw-bold mb-2">💬 Live Chat</h6>
+                    <div id="chatContainer" class="border rounded bg-light p-3 mb-2" style="height: 200px; overflow-y: auto; display: flex; flex-direction: column;">
+                        <div class="text-center text-muted small mt-auto">
+                            <em>Start the conversation...</em>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="chatInput" class="form-control" placeholder="Type a message..." autocomplete="off">
+                        <button class="btn btn-primary" type="button" id="sendChatBtn">Send</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="closeStudyBtn">Close</button>
+                <button type="button" class="btn btn-primary fw-semibold" id="startStudyingBtn">Start Studying</button>
+                <button type="button" class="btn btn-warning fw-semibold" id="leaveStudyBtn" style="display: none;">Leave Study Room</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+    function confirmUnenroll(courseName) {
+        return confirm(`Are you sure you want to unenroll from "${courseName}"?\n\nThis action cannot be undone.`);
+    }
+    
+    function confirmDelete(courseName) {
+        return confirm(`⚠️ WARNING: You are about to permanently delete "${courseName}".\n\nThis will:\n- Delete the course\n- Delete all deadlines\n- Remove the course from all enrolled students\n\nThis action CANNOT be undone. Are you sure?`);
+    }
+</script>
+{% endblock %}

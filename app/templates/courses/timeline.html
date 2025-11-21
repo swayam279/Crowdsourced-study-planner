@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} Timeline - Study Planner{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-2 text-primary fw-bold">{{ course.name }}</h1>
+            <p class="text-muted mb-0">
+                <strong>Code:</strong> {{ course.code }}
+            </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg fw-semibold" id="uploadBtn">
+            📤 Upload Syllabus
+        </button>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        {% if deadlines %}
+            <div class="row">
+                {% for deadline in deadlines %}
+                    <div class="col-12 mb-3">
+                        <div class="border-start border-4 ps-3 py-2" style="border-color: 
+                            {% if deadline.type == 'Exam' %}#dc3545
+                            {% elif deadline.type == 'Assignment' %}#ffc107
+                            {% elif deadline.type == 'Quiz' %}#0dcaf0
+                            {% else %}#6c757d
+                            {% endif %};">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <h6 class="text-muted fw-semibold mb-0">
+                                        📅 {{ deadline.due_date.strftime('%b %d, %Y') }}
+                                    </h6>
+                                </div>
+                                <div class="col-md-9">
+                                    <h5 class="mb-1 fw-bold">{{ deadline.title }}</h5>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <span class="badge bg-{% if deadline.type == 'Exam' %}danger
+                                            {% elif deadline.type == 'Assignment' %}warning
+                                            {% elif deadline.type == 'Quiz' %}info
+                                            {% else %}secondary{% endif %}">
+                                            {{ deadline.type }}
+                                        </span>
+                                        <span class="badge bg-light text-dark">{{ deadline.source }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info" role="alert">
+                <strong>No deadlines yet.</strong> Upload a syllabus to extract deadlines automatically.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="modal fade">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">📤 Upload Syllabus</h5>
+                <button type="button" class="btn-close" id="closeModalBtn"></button>
+            </div>
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="syllabusFile" class="form-label fw-semibold">Select PDF File</label>
+                        <input type="file" class="form-control form-control-lg" id="syllabusFile" name="file" accept=".pdf" required>
+                        <small class="text-muted d-block mt-2">Supported format: PDF only</small>
+                    </div>
+                    <div id="uploadStatus"></div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                    <button type="submit" form="uploadForm" class="btn btn-primary fw-semibold">Upload & Parse</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/timeline.js') }}"></script>
+<script>
+    const courseId = '{{ course._id }}';
+</script>
+{% endblock %}
